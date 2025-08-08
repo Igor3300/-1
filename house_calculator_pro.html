@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Калькулятор строительства дома — ПРО</title>
+<style>
+  :root {
+    --bg: #f6fbf9;
+    --card: #ffffff;
+    --mint: #2dd4bf;
+    --mint-600: #0d9488;
+    --slate-900: #0f172a;
+    --slate-600: #475569;
+    --slate-400: #94a3b8;
+    --ring: 0 0 0 3px rgba(45,212,191,.25);
+    --radius: 16px;
+    --shadow: 0 10px 30px rgba(15,23,42,.1);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--slate-900); font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 16px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:18px; }
+  h1 { margin: 0; font-size: 24px; }
+  .badge { font-size: 12px; padding: 4px 8px; background:#ecfeff; color: var(--mint-600); border-radius: 999px; border:1px solid #cffafe; }
+  .grid { display:grid; grid-template-columns: 1.25fr .75fr; gap: 16px; }
+  .card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card.pad { padding: 18px; }
+  .steps { display:flex; gap:8px; flex-wrap:wrap; margin-bottom: 8px; }
+  .step { padding:6px 10px; border-radius:999px; font-size:12px; background:#e2e8f0; color:#0f172a; opacity:.85; }
+  .step.active { background: #ccfbf1; color:var(--mint-600); border:1px solid #99f6e4; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  label { display:block; font-size:12px; color: var(--slate-600); margin-bottom:6px; }
+  input[type=number], select { width:100%; padding:12px 12px; border-radius:12px; border:1px solid #e2e8f0; outline:none; font-size:14px; background:#fff; }
+  input:focus, select:focus { box-shadow: var(--ring); border-color:#99f6e4; }
+  .options { display:grid; grid-template-columns: 1fr 1fr; gap:8px 12px; }
+  .opt { display:flex; align-items:center; gap:8px; font-size:14px; }
+  .divider { height:1px; background:#eef2f7; margin:12px 0; }
+  .muted { color:var(--slate-600); font-size:12px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+  button, .btn { padding:10px 14px; border-radius:12px; border:0; cursor:pointer; background: var(--mint); color:#083344; font-weight:600; box-shadow: var(--shadow); }
+  .btn.sec { background:#e2e8f0; color:#0f172a; }
+  .btn.ghost { background:transparent; border:1px dashed #94a3b8; color:#0f172a; }
+  .right h2 { margin:0 0 8px; font-size:18px; }
+  .line { display:flex; justify-content:space-between; font-size:14px; margin:6px 0; }
+  .line .lab { color:var(--slate-600); }
+  .total { display:flex; justify-content:space-between; font-size:20px; padding-top:8px; border-top:1px dashed #e2e8f0; }
+  .note { font-size:12px; color:var(--slate-400); margin-top:6px; }
+  @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } .row { grid-template-columns: 1fr; } .options { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Калькулятор строительства дома — ПРО <span class="badge">новый</span></h1>
+      <div class="actions">
+        <button class="btn sec" id="btnCopyEmbed">Код для сайта</button>
+        <button class="btn ghost" id="btnSaveJSON">Экспорт настроек</button>
+      </div>
+    </header>
+    <div class="grid">
+      <div class="card pad left">
+        <div class="steps">
+          <div class="step active" id="s1">1. База</div>
+          <div class="step" id="s2">2. Конструктив</div>
+          <div class="step" id="s3">3. Инженерия</div>
+          <div class="step" id="s4">4. Доп. опции</div>
+        </div>
+        <div id="pane1">
+          <div class="row">
+            <div>
+              <label>Площадь, м²</label>
+              <input type="number" id="area" value="120" min="20" step="1">
+            </div>
+            <div>
+              <label>Регион</label>
+              <select id="region"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Этажность</label>
+              <select id="floors"></select>
+            </div>
+            <div>
+              <label>Уровень отделки</label>
+              <select id="finish"></select>
+            </div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Материал стен</label>
+              <select id="material"></select>
+            </div>
+            <div>
+              <label>Маржа управления, %</label>
+              <input type="number" id="margin" value="10" min="0" max="40">
+            </div>
+          </div>
+          <div class="divider"></div>
+          <div class="actions">
+            <button class="btn" onclick="goto(2)">Далее</button>
+          </div>
+        </div>
+        <div id="pane2" style="display:none;">
+          <div class="row">
+            <div>
+              <label>Тип кровли</label>
+              <select id="roof"></select>
+            </div>
+            <div>
+              <label>Тип фундамента</label>
+              <select id="foundation"></select>
+            </div>
+          </div>
+          <div class="muted">Коэффициенты применяются к базовой стоимости за м².</div>
+          <div class="divider"></div>
+          <div class="actions">
+            <button class="btn sec" onclick="goto(1)">Назад</button>
+            <button class="btn" onclick="goto(3)">Далее</button>
+          </div>
+        </div>
+        <div id="pane3" style="display:none;">
+          <label>Инженерные системы</label>
+          <div class="options" id="engineering"></div>
+          <div class="divider"></div>
+          <div class="actions">
+            <button class="btn sec" onclick="goto(2)">Назад</button>
+            <button class="btn" onclick="goto(4)">Далее</button>
+          </div>
+        </div>
+        <div id="pane4" style="display:none;">
+          <label>Дополнительно (фикс.)</label>
+          <div class="options" id="extras"></div>
+          <div class="divider"></div>
+          <div class="actions">
+            <button class="btn sec" onclick="goto(3)">Назад</button>
+            <button class="btn" id="btnCopySummary">Скопировать расчёт</button>
+            <button class="btn" id="btnExportPDF">Экспорт в PDF</button>
+          </div>
+          <div class="note">Цифры ориентировочные и не являются офертой. Для детальной сметы — оставьте контакты на сайте.</div>
+        </div>
+      </div>
+      <div class="card pad right">
+        <h2>Итоги</h2>
+        <div id="breakdown"></div>
+        <div class="total">
+          <div>Итого:</div>
+          <div id="total">—</div>
+        </div>
+        <div class="line"><span class="lab">Срок, дней (оценочно)</span> <span id="days">—</span></div>
+      </div>
+    </div>
+  </div>
+<script>
+const CONFIG = {"currency": "₽", "materials": {"Каркас": {"base_per_m2": 30000}, "Газобетон": {"base_per_m2": 36000}, "Кирпич": {"base_per_m2": 44000}, "СИП-панели": {"base_per_m2": 33000}}, "finish_levels": {"Черновая": 0.85, "Предчистовая": 1.0, "Под ключ": 1.25}, "floors": {"1": 1.0, "2": 1.12, "3": 1.25}, "roof_types": {"Металлочерепица": 1.0, "Мягкая кровля": 1.05, "Натуральная черепица": 1.15}, "foundations": {"Сваи (ЖБ/винтовые)": 0.9, "Ленточный мелкозаглубленный": 0.95, "Ленточный заглубленный": 1.07, "Плита": 1.15}, "region_mult": {"Центр (база)": 1.0, "Москва/СПб": 1.2, "Юг": 0.95, "Сибирь": 1.1, "Дальний Восток": 1.15}, "engineering_per_m2": {"Электрика": 2500, "Отопление": 3200, "Водоснабжение/канализация": 2200, "Вентиляция": 900, "Умный дом (минимум)": 700}, "extras_fixed": {"Гараж": 850000, "Терраса": 320000, "Крыльцо/входная группа": 130000, "Камин": 250000}, "management_margin_percent": 10, "timeline": {"base_days": 60, "per_m2_days": 0.18, "finish_days_multiplier": {"Черновая": 0.9, "Предчистовая": 1.0, "Под ключ": 1.15}}};
+
+function fmt(x) { return new Intl.NumberFormat('ru-RU').format(Math.round(x)); }
+function el(id) { return document.getElementById(id); }
+
+function populateSelect(id, obj) {
+  const s = el(id); s.innerHTML = "";
+  Object.keys(obj).forEach(k => { const o = document.createElement('option'); o.value=k; o.textContent=k; s.appendChild(o); });
+}
+
+function populateOptions() {
+  populateSelect('region', CONFIG.region_mult);
+  populateSelect('floors', CONFIG.floors);
+  populateSelect('finish', CONFIG.finish_levels);
+  populateSelect('material', CONFIG.materials);
+  populateSelect('roof', CONFIG.roof_types);
+  populateSelect('foundation', CONFIG.foundations);
+
+  const eng = el('engineering'); eng.innerHTML="";
+  Object.entries(CONFIG.engineering_per_m2).forEach(([name, cost]) => {
+    const id='eng_'+name;
+    eng.insertAdjacentHTML('beforeend', `
+      <label class="opt"><input type="checkbox" id="${id}" checked> <span>${name} (+${fmt(cost)} ₽/м²)</span></label>
+    `);
+  });
+  const ex = el('extras'); ex.innerHTML="";
+  Object.entries(CONFIG.extras_fixed).forEach(([name, cost]) => {
+    const id='ex_'+name;
+    ex.insertAdjacentHTML('beforeend', `
+      <label class="opt"><input type="checkbox" id="${id}"> <span>${name} (+${fmt(cost)} ₽)</span></label>
+    `);
+  });
+}
+
+function calculate() {
+  const area = parseFloat(el('area').value || 0);
+  const regionK = CONFIG.region_mult[el('region').value];
+  const floorsK = CONFIG.floors[el('floors').value];
+  const finishK = CONFIG.finish_levels[el('finish').value];
+  const mat = el('material').value;
+  const m2 = CONFIG.materials[mat].base_per_m2;
+  const roofK = CONFIG.roof_types[el('roof').value];
+  const fundK = CONFIG.foundations[el('foundation').value];
+  const margin = parseFloat(el('margin').value || 0);
+
+  const engSum = Object.entries(CONFIG.engineering_per_m2).reduce((s,[name,cost])=> s + (el('eng_'+name).checked ? cost*area : 0), 0);
+  const exSum  = Object.entries(CONFIG.extras_fixed).reduce((s,[name,cost])=> s + (el('ex_'+name).checked ? cost : 0), 0);
+
+  const base = area * m2 * regionK * floorsK * finishK * roofK * fundK;
+  const subtotal = base + engSum + exSum;
+  const marginValue = subtotal * (margin/100);
+  const total = subtotal + marginValue;
+
+  const days = (CONFIG.timeline.base_days + area * CONFIG.timeline.per_m2_days) * (CONFIG.timeline.finish_days_multiplier[el('finish').value] || 1);
+
+  // breakdown
+  const bd = el('breakdown');
+  bd.innerHTML = `
+    <div class='line'><span class='lab'>Площадь</span><span>${fmt(area)} м²</span></div>
+    <div class='line'><span class='lab'>Материал × отделка × этажность × кровля × фундамент × регион</span><span>₽ ${fmt(base)}</span></div>
+    <div class='line'><span class='lab'>Инженерные системы</span><span>₽ ${fmt(engSum)}</span></div>
+    <div class='line'><span class='lab'>Доп. опции</span><span>₽ ${fmt(exSum)}</span></div>
+    <div class='line'><span class='lab'>Маржа управления (${fmt(margin)}%)</span><span>₽ ${fmt(marginValue)}</span></div>
+  `;
+  el('total').textContent = "₽ " + fmt(total);
+  el('days').textContent = Math.round(days);
+  return {area, base, engSum, exSum, marginValue, total, days};
+}
+
+function attach() {
+  document.querySelectorAll('input,select').forEach(e=> e.addEventListener('input', calculate));
+  el('btnCopyEmbed').addEventListener('click', () => {
+    const code = `<iframe srcdoc="${encodeURIComponent(document.documentElement.outerHTML)}"
+      style="width:100%;min-height:900px;border:0;border-radius:16px;"></iframe>`;
+    navigator.clipboard.writeText(code);
+    alert('Код для вставки скопирован в буфер обмена');
+  });
+  el('btnCopySummary').addEventListener('click', () => {
+    const r = calculate();
+    const txt = `ИТОГО: ₽ ${fmt(r.total)}\nСрок: ${Math.round(r.days)} дней`;
+    navigator.clipboard.writeText(txt);
+    alert('Краткий результат скопирован');
+  });
+  el('btnSaveJSON').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(CONFIG, null, 2)], {type: 'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'config.json'; a.click();
+  });
+  el('btnExportPDF').addEventListener('click', () => exportPDF());
+}
+
+function goto(n) {
+  [1,2,3,4].forEach(i => {
+    el('pane'+i).style.display = (i===n?'block':'none');
+    el('s'+i).classList.toggle('active', i===n);
+  });
+}
+
+async function exportPDF() {
+  // Lightweight client-side print to PDF
+  window.print();
+}
+
+populateOptions();
+goto(1);
+attach();
+calculate();
+</script>
+</body>
+</html>
